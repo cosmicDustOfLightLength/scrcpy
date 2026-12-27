@@ -321,6 +321,11 @@ struct scrcpy_options {
     const char *v4l2_device;
     sc_tick v4l2_buffer;
 #endif
+#ifdef HAVE_VNC
+    bool vnc_server;
+    uint32_t vnc_host;
+    uint16_t vnc_port;
+#endif
 #ifdef HAVE_USB
     bool otg;
 #endif

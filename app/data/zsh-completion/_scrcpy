@@ -105,6 +105,7 @@ arguments=(
     '--tunnel-port=[Set the TCP port of the adb tunnel to reach the scrcpy server]'
     '--v4l2-buffer=[Add a buffering delay \(in milliseconds\) before pushing frames]'
     '--v4l2-sink=[\[\/dev\/videoN\] Output to v4l2loopback device]'
+    '--vnc-server=-[Start a VNC server \(optional \[ip\]\[\:port\]\)]'
     {-v,--version}'[Print the version of scrcpy]'
     {-V,--verbosity=}'[Set the log level]:verbosity:(verbose debug info warn error)'
     '--vd-desktop-mode[Make the virtual display eligible for desktop mode]'

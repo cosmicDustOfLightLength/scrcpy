@@ -41,6 +41,9 @@
 #ifdef HAVE_V4L2
 # include "v4l2_sink.h"
 #endif
+#ifdef HAVE_VNC
+# include "vnc_sink.h"
+#endif
 #include "video_regulator.h"
 
 #define SC_BACKPRESSURE_THRESHOLD 8 // in-flight frames in video regulator
@@ -59,6 +62,9 @@ struct scrcpy {
 #ifdef HAVE_V4L2
     struct sc_v4l2_sink v4l2_sink;
     struct sc_video_regulator v4l2_regulator;
+#endif
+#ifdef HAVE_VNC
+    struct sc_vnc_sink vnc_sink;
 #endif
     struct sc_controller controller;
     struct sc_file_pusher file_pusher;
@@ -361,6 +367,9 @@ scrcpy(struct scrcpy_options *options) {
 #ifdef HAVE_V4L2
     bool v4l2_sink_initialized = false;
     bool v4l2_regulator_initialized = false;
+#endif
+#ifdef HAVE_VNC
+    bool vnc_sink_initialized = false;
 #endif
     bool video_regulator_initialized = false;
     bool video_demuxer_started = false;
@@ -837,6 +846,9 @@ aoa_complete:
 #ifdef HAVE_V4L2
     needs_video_decoder |= !!options->v4l2_device;
 #endif
+#ifdef HAVE_VNC
+    needs_video_decoder |= options->vnc_server;
+#endif
     if (needs_video_decoder) {
         struct sc_screen *screen = options->video_playback ? &s->screen : NULL;
         assert(!screen || screen_initialized);
@@ -942,6 +954,21 @@ aoa_complete:
         sc_frame_source_add_sink(src, &s->v4l2_sink.frame_sink);
 
         v4l2_sink_initialized = true;
+    }
+#endif
+
+#ifdef HAVE_VNC
+    if (options->vnc_server) {
+        // Touch events may not be injected when mirroring a camera
+        bool camera = options->video_source == SC_VIDEO_SOURCE_CAMERA;
+        if (!sc_vnc_sink_init(&s->vnc_sink, window_title, options->vnc_host,
+                              options->vnc_port, camera ? NULL : controller)) {
+            goto end;
+        }
+        vnc_sink_initialized = true;
+
+        sc_frame_source_add_sink(&s->video_decoder.frame_source,
+                                 &s->vnc_sink.frame_sink);
     }
 #endif
 
@@ -1113,6 +1140,13 @@ end:
     }
     if (v4l2_sink_initialized) {
         sc_v4l2_sink_destroy(&s->v4l2_sink);
+    }
+#endif
+
+#ifdef HAVE_VNC
+    // The controller must outlive the VNC server
+    if (vnc_sink_initialized) {
+        sc_vnc_sink_destroy(&s->vnc_sink);
     }
 #endif
 

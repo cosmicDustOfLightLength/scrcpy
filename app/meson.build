@@ -110,6 +110,11 @@ if v4l2_support
     src += [ 'src/v4l2_sink.c' ]
 endif
 
+vnc_support = get_option('vnc') and host_machine.system() in ['linux', 'windows']
+if vnc_support
+    src += [ 'src/vnc_sink.c' ]
+endif
+
 vaapi_support = get_option('vaapi') and host_machine.system() == 'linux'
 if vaapi_support
     src += [ 'src/interop/interop_vaapi.c' ]
@@ -152,6 +157,13 @@ dependencies = [
 
 if v4l2_support
     dependencies += dependency('libavdevice', static: static)
+endif
+
+if vnc_support
+    dependencies += dependency('libswscale', static: static)
+    # On Windows, libvncserver is always linked statically
+    dependencies += dependency('libvncserver',
+                               static: static or host_machine.system() == 'windows')
 endif
 
 if vaapi_support
@@ -218,6 +230,9 @@ conf.set('SERVER_DEBUGGER', get_option('server_debugger'))
 
 # enable V4L2 support (linux only)
 conf.set('HAVE_V4L2', v4l2_support)
+
+# enable VNC server support (linux and windows only)
+conf.set('HAVE_VNC', vnc_support)
 
 # enable VA-API hardware decoding (linux only)
 conf.set('HAVE_VAAPI', vaapi_support)

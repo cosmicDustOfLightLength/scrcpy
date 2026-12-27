@@ -36,6 +36,7 @@ app/deps/sdl.sh $WINXX $BUILD_TYPE shared
 app/deps/dav1d.sh $WINXX $BUILD_TYPE shared
 app/deps/ffmpeg.sh $WINXX $BUILD_TYPE shared
 app/deps/libusb.sh $WINXX $BUILD_TYPE shared
+bash app/deps/libvncserver.sh $WINXX $BUILD_TYPE shared
 
 DEPS_INSTALL_DIR="$PWD/app/deps/work/install/$WINXX-$BUILD_TYPE-shared"
 ADB_INSTALL_DIR="$PWD/app/deps/work/install/adb-windows"
@@ -52,6 +53,7 @@ meson_args=(
     -Db_lto=true
     -Dcompile_server=false
     -Dportable=true
+    -Dvnc=true
 )
 
 if [[ "$BUILD_TYPE" == cross ]]

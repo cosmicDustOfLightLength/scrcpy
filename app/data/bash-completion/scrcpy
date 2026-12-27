@@ -101,6 +101,7 @@ _scrcpy() {
         --tunnel-port=
         --v4l2-buffer=
         --v4l2-sink=
+        --vnc-server
         -v --version
         -V --verbosity=
         --vd-desktop-mode

@@ -46,6 +46,7 @@ enum {
     OPT_V4L2_SINK,
     OPT_VIDEO_BUFFER,
     OPT_V4L2_BUFFER,
+    OPT_VNC_SERVER,
     OPT_TUNNEL_HOST,
     OPT_TUNNEL_PORT,
     OPT_NO_CLIPBOARD_AUTOSYNC,
@@ -984,6 +985,19 @@ static const struct sc_option options[] = {
                 "V4L2 sink.\n"
                 "Default is 0 (no buffering).\n"
                 "This option is only available on Linux.",
+    },
+    {
+        .longopt_id = OPT_VNC_SERVER,
+        .longopt = "vnc-server",
+        .argdesc = "[ip][:port]",
+        .optional_arg = true,
+        .text = "Start a VNC server to view and control the device from a VNC "
+                "client.\n"
+                "There is no password, so by default it is only reachable from "
+                "this computer. Use --vnc-server=0.0.0.0 to listen on all "
+                "interfaces.\n"
+                "Default is 127.0.0.1:5900.\n"
+                "This option is only available on Linux and Windows.",
     },
     {
         .longopt_id = OPT_VD_DESKTOP_MODE,
@@ -2033,6 +2047,33 @@ parse_port(const char *optarg, uint16_t *port) {
     return true;
 }
 
+#ifdef HAVE_VNC
+// Accept "ip", "ip:port", ":port" and "port"
+static bool
+parse_vnc_server(const char *s, uint32_t *host, uint16_t *port) {
+    const char *colon = strchr(s, ':');
+    if (!colon && !strchr(s, '.')) {
+        return parse_port(s, port);
+    }
+
+    size_t ip_len = colon ? (size_t) (colon - s) : strlen(s);
+    if (ip_len) {
+        char ip[16];
+        if (ip_len >= sizeof(ip)) {
+            LOGE("Invalid VNC server address: %s", s);
+            return false;
+        }
+        memcpy(ip, s, ip_len);
+        ip[ip_len] = '\0';
+        if (!parse_ip(ip, host)) {
+            return false;
+        }
+    }
+
+    return !colon || parse_port(colon + 1, port);
+}
+#endif
+
 static enum sc_record_format
 guess_record_format(const char *filename) {
     const char *dot = strrchr(filename, '.');
@@ -2868,6 +2909,23 @@ parse_args_with_getopt(struct scrcpy_cli_args *args, int argc, char *argv[],
                      "platform).");
                 return false;
 #endif
+            case OPT_VNC_SERVER:
+#ifdef HAVE_VNC
+                opts->vnc_server = true;
+                if (optarg && !parse_vnc_server(optarg, &opts->vnc_host,
+                                                &opts->vnc_port)) {
+                    return false;
+                }
+                if (!opts->vnc_port) {
+                    LOGE("VNC server port must not be 0");
+                    return false;
+                }
+                break;
+#else
+                LOGE("VNC (--vnc-server) is disabled (or unsupported on this "
+                     "platform).");
+                return false;
+#endif
             case OPT_LIST_ENCODERS:
                 opts->list |= SC_OPTION_LIST_ENCODERS;
                 break;
@@ -3072,11 +3130,15 @@ validate_args(struct scrcpy_cli_args *args) {
 
     bool otg = false;
     bool v4l2 = false;
+    bool vnc = false;
 #ifdef HAVE_USB
     otg = opts->otg;
 #endif
 #ifdef HAVE_V4L2
     v4l2 = !!opts->v4l2_device;
+#endif
+#ifdef HAVE_VNC
+    vnc = opts->vnc_server;
 #endif
 
     if (!opts->window) {
@@ -3097,8 +3159,9 @@ validate_args(struct scrcpy_cli_args *args) {
     }
 
     if (opts->video && !opts->video_playback && !opts->record_filename
-            && !v4l2) {
-        LOGI("No video playback, no recording, no V4L2 sink: video disabled");
+            && !v4l2 && !vnc) {
+        LOGI("No video playback, no recording, no V4L2 sink, no VNC server: "
+             "video disabled");
         opts->video = false;
     }
 
@@ -3144,6 +3207,13 @@ validate_args(struct scrcpy_cli_args *args) {
             }
             LOGI("V4L2 sink enabled, hardware decoding disabled");
             opts->hwdec_mode = SC_HWDEC_MODE_DISABLED;
+        } else if (vnc) {
+            if (opts->hwdec_mode != SC_HWDEC_MODE_AUTO) {
+                LOGE("Hardware decoding is not compatible with VNC");
+                return false;
+            }
+            LOGI("VNC server enabled, hardware decoding disabled");
+            opts->hwdec_mode = SC_HWDEC_MODE_DISABLED;
         }
     }
 
@@ -3171,6 +3241,11 @@ validate_args(struct scrcpy_cli_args *args) {
         return false;
     }
 #endif
+
+    if (vnc && !opts->video && !otg) {
+        LOGE("VNC server requires video capture, but --no-video was set.");
+        return false;
+    }
 
     if (opts->control && opts->video_source == SC_VIDEO_SOURCE_DISPLAY) {
         if (opts->keyboard_input_mode == SC_KEYBOARD_INPUT_MODE_AUTO) {
@@ -3621,6 +3696,10 @@ validate_args(struct scrcpy_cli_args *args) {
         }
         if (v4l2) {
             LOGE("OTG mode: could not sink to V4L2 device");
+            return false;
+        }
+        if (vnc) {
+            LOGE("OTG mode: could not start a VNC server");
             return false;
         }
     }

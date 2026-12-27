@@ -76,6 +76,11 @@ const struct scrcpy_options scrcpy_options_default = {
     .v4l2_device = NULL,
     .v4l2_buffer = 0,
 #endif
+#ifdef HAVE_VNC
+    .vnc_server = false,
+    .vnc_host = 0x7F000001, // 127.0.0.1
+    .vnc_port = 5900,
+#endif
 #ifdef HAVE_USB
     .otg = false,
 #endif

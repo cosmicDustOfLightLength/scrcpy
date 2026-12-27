@@ -663,6 +663,16 @@ This option is similar to \fB\-\-video\-buffer\fR, but specific to V4L2 sink.
 Default is 0 (no buffering).
 
 .TP
+\fB\-\-vnc\-server\fR[=[\fIip\fR][:\fIport\fR]]
+Start a VNC server to view and control the device from a VNC client.
+
+There is no password, so by default it is only reachable from this computer. Use \fB\-\-vnc\-server=0.0.0.0\fR to listen on all interfaces.
+
+Default is 127.0.0.1:5900.
+
+This option is only available on Linux and Windows.
+
+.TP
 .B \-\-vd\-desktop\-mode
 Make the virtual display eligible for desktop mode (Android 17+).
 
