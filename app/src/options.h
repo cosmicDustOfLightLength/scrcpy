@@ -325,6 +325,7 @@ struct scrcpy_options {
     bool vnc_server;
     uint32_t vnc_host;
     uint16_t vnc_port;
+    const char *vnc_password;
 #endif
 #ifdef HAVE_USB
     bool otg;

@@ -30,8 +30,17 @@ scrcpy --vnc-server --no-control             # view-only
 
 ## Remote access
 
-The VNC server has **no password and no encryption**. That is why it only
-accepts connections from the local computer by default.
+By default, the VNC server has no password, and only accepts connections from the
+local computer.
+
+To require a password (8 characters at most, this is a limit of the protocol):
+
+```bash
+scrcpy --vnc-server --vnc-password=secret
+```
+
+The password only protects the access: the connection is **not encrypted**. Note
+that the password is visible in the list of running processes.
 
 To access it from another computer, prefer an SSH tunnel:
 
@@ -43,7 +52,7 @@ ssh -L 5900:localhost:5900 user@computer-running-scrcpy
 On a trusted network, it is possible to listen on all interfaces:
 
 ```bash
-scrcpy --vnc-server=0.0.0.0
+scrcpy --vnc-server=0.0.0.0 --vnc-password=secret
 ```
 
 

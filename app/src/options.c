@@ -80,6 +80,7 @@ const struct scrcpy_options scrcpy_options_default = {
     .vnc_server = false,
     .vnc_host = 0x7F000001, // 127.0.0.1
     .vnc_port = 5900,
+    .vnc_password = NULL,
 #endif
 #ifdef HAVE_USB
     .otg = false,

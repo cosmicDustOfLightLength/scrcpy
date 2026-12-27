@@ -962,7 +962,8 @@ aoa_complete:
         // Touch events may not be injected when mirroring a camera
         bool camera = options->video_source == SC_VIDEO_SOURCE_CAMERA;
         if (!sc_vnc_sink_init(&s->vnc_sink, window_title, options->vnc_host,
-                              options->vnc_port, camera ? NULL : controller)) {
+                              options->vnc_port, options->vnc_password,
+                              camera ? NULL : controller)) {
             goto end;
         }
         vnc_sink_initialized = true;

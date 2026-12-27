@@ -101,6 +101,7 @@ _scrcpy() {
         --tunnel-port=
         --v4l2-buffer=
         --v4l2-sink=
+        --vnc-password=
         --vnc-server
         -v --version
         -V --verbosity=
@@ -241,6 +242,7 @@ _scrcpy() {
         |--tunnel-port \
         |--v4l2-buffer \
         |--v4l2-sink \
+        |--vnc-password \
         |--vd-name \
         |--video-buffer \
         |--video-codec-options \

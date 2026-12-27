@@ -31,6 +31,7 @@ struct sc_vnc_sink {
     // The fields below are only used from the VNC thread (once started)
 
     char *desktop_name;
+    char *passwords[2]; // NULL-terminated list
     rfbScreenInfo *screen;
     struct SwsContext *sws_ctx;
     AVFrame *frame; // the last frame received
@@ -44,11 +45,13 @@ struct sc_vnc_sink {
 /**
  * Start a VNC server listening on host:port (host is in host byte order)
  *
+ * If password is not NULL, it is required to connect.
+ *
  * The controller may be NULL, in that case the clients are view-only.
  */
 bool
 sc_vnc_sink_init(struct sc_vnc_sink *vs, const char *desktop_name,
-                 uint32_t host, uint16_t port,
+                 uint32_t host, uint16_t port, const char *password,
                  struct sc_controller *controller);
 
 void

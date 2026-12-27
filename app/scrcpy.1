@@ -663,10 +663,20 @@ This option is similar to \fB\-\-video\-buffer\fR, but specific to V4L2 sink.
 Default is 0 (no buffering).
 
 .TP
+.BI "\-\-vnc\-password " password
+Require a password to connect to the VNC server.
+
+The VNC protocol limits it to 8 characters, and does not encrypt the connection.
+
+By default, there is no password.
+
+This option is only available on Linux and Windows.
+
+.TP
 \fB\-\-vnc\-server\fR[=[\fIip\fR][:\fIport\fR]]
 Start a VNC server to view and control the device from a VNC client.
 
-There is no password, so by default it is only reachable from this computer. Use \fB\-\-vnc\-server=0.0.0.0\fR to listen on all interfaces.
+By default, it is only reachable from this computer. Use \fB\-\-vnc\-server=0.0.0.0\fR to listen on all interfaces (preferably with \fB\-\-vnc\-password\fR).
 
 Default is 127.0.0.1:5900.
 

@@ -47,6 +47,7 @@ enum {
     OPT_VIDEO_BUFFER,
     OPT_V4L2_BUFFER,
     OPT_VNC_SERVER,
+    OPT_VNC_PASSWORD,
     OPT_TUNNEL_HOST,
     OPT_TUNNEL_PORT,
     OPT_NO_CLIPBOARD_AUTOSYNC,
@@ -987,15 +988,25 @@ static const struct sc_option options[] = {
                 "This option is only available on Linux.",
     },
     {
+        .longopt_id = OPT_VNC_PASSWORD,
+        .longopt = "vnc-password",
+        .argdesc = "password",
+        .text = "Require a password to connect to the VNC server.\n"
+                "The VNC protocol limits it to 8 characters, and does not "
+                "encrypt the connection.\n"
+                "By default, there is no password.\n"
+                "This option is only available on Linux and Windows.",
+    },
+    {
         .longopt_id = OPT_VNC_SERVER,
         .longopt = "vnc-server",
         .argdesc = "[ip][:port]",
         .optional_arg = true,
         .text = "Start a VNC server to view and control the device from a VNC "
                 "client.\n"
-                "There is no password, so by default it is only reachable from "
-                "this computer. Use --vnc-server=0.0.0.0 to listen on all "
-                "interfaces.\n"
+                "By default, it is only reachable from this computer. Use "
+                "--vnc-server=0.0.0.0 to listen on all interfaces (preferably "
+                "with --vnc-password).\n"
                 "Default is 127.0.0.1:5900.\n"
                 "This option is only available on Linux and Windows.",
     },
@@ -2926,6 +2937,20 @@ parse_args_with_getopt(struct scrcpy_cli_args *args, int argc, char *argv[],
                      "platform).");
                 return false;
 #endif
+            case OPT_VNC_PASSWORD:
+#ifdef HAVE_VNC
+                // Longer passwords would be silently truncated by the protocol
+                if (!*optarg || strlen(optarg) > 8) {
+                    LOGE("The VNC password must contain 1 to 8 characters");
+                    return false;
+                }
+                opts->vnc_password = optarg;
+                break;
+#else
+                LOGE("VNC (--vnc-password) is disabled (or unsupported on this "
+                     "platform).");
+                return false;
+#endif
             case OPT_LIST_ENCODERS:
                 opts->list |= SC_OPTION_LIST_ENCODERS;
                 break;
@@ -3238,6 +3263,13 @@ validate_args(struct scrcpy_cli_args *args) {
 
     if (opts->v4l2_buffer && !opts->v4l2_device) {
         LOGE("V4L2 buffer value without V4L2 sink");
+        return false;
+    }
+#endif
+
+#ifdef HAVE_VNC
+    if (opts->vnc_password && !vnc) {
+        LOGE("--vnc-password requires --vnc-server");
         return false;
     }
 #endif

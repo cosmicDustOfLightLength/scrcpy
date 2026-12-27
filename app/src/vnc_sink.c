@@ -329,6 +329,11 @@ sc_vnc_init_screen(struct sc_vnc_sink *vs, uint32_t host, uint16_t port) {
     screen->deferUpdateTime = 0; // minimize latency
     screen->maxClientWait = SC_VNC_MAX_CLIENT_WAIT_MS;
     screen->newClientHook = sc_vnc_on_new_client;
+    if (vs->passwords[0]) {
+        screen->authPasswdData = vs->passwords;
+        screen->authPasswdFirstViewOnly = 1; // the first one gives full access
+        screen->passwordCheck = rfbCheckPasswordByList;
+    }
     if (vs->controller) {
         screen->ptrAddEvent = sc_vnc_on_pointer;
     }
@@ -360,7 +365,7 @@ sc_vnc_destroy_screen(struct sc_vnc_sink *vs) {
 
 bool
 sc_vnc_sink_init(struct sc_vnc_sink *vs, const char *desktop_name,
-                 uint32_t host, uint16_t port,
+                 uint32_t host, uint16_t port, const char *password,
                  struct sc_controller *controller) {
     vs->controller = controller;
     vs->stopped = false;
@@ -369,10 +374,21 @@ sc_vnc_sink_init(struct sc_vnc_sink *vs, const char *desktop_name,
     vs->must_convert = false;
     vs->touch_client = NULL;
 
+    vs->passwords[0] = NULL;
+    vs->passwords[1] = NULL;
+
     vs->desktop_name = strdup(desktop_name);
     if (!vs->desktop_name) {
         LOG_OOM();
         return false;
+    }
+
+    if (password) {
+        vs->passwords[0] = strdup(password);
+        if (!vs->passwords[0]) {
+            LOG_OOM();
+            goto error_free_name;
+        }
     }
 
     vs->frame = av_frame_alloc();
@@ -410,8 +426,14 @@ sc_vnc_sink_init(struct sc_vnc_sink *vs, const char *desktop_name,
          (unsigned) (host >> 24), (unsigned) (host >> 16) & 0xFF,
          (unsigned) (host >> 8) & 0xFF, (unsigned) host & 0xFF, port);
     if (host >> 24 != 127) {
-        LOGW("The VNC server has no password: anyone who can reach this port "
-             "can %s the device", controller ? "control" : "view");
+        if (password) {
+            LOGW("The VNC connection is not encrypted, only use it on a "
+                 "trusted network");
+        } else {
+            LOGW("The VNC server has no password: anyone who can reach this "
+                 "port can %s the device (use --vnc-password)",
+                 controller ? "control" : "view");
+        }
     }
 
     return true;
@@ -425,6 +447,7 @@ error_destroy_frame_buffer:
 error_free_frame:
     av_frame_free(&vs->frame);
 error_free_name:
+    free(vs->passwords[0]);
     free(vs->desktop_name);
 
     return false;
@@ -444,5 +467,6 @@ sc_vnc_sink_destroy(struct sc_vnc_sink *vs) {
     av_frame_free(&vs->frame);
     sc_frame_buffer_destroy(&vs->fb);
     sc_mutex_destroy(&vs->mutex);
+    free(vs->passwords[0]);
     free(vs->desktop_name);
 }
