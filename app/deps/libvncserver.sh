@@ -36,6 +36,9 @@ else
         -DCMAKE_INSTALL_PREFIX="$INSTALL_DIR/$DIRNAME"
         -DCMAKE_INSTALL_LIBDIR=lib
         -DCMAKE_BUILD_TYPE=Release
+        # libvncserver requests compatibility with CMake < 3.5, which has been
+        # removed from CMake 4
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5
         # Always build libvncserver statically
         -DBUILD_SHARED_LIBS=OFF
         # scrcpy only calls libvncserver from a single thread
